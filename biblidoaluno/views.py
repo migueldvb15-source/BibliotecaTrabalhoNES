@@ -52,8 +52,11 @@ def detalhe_livro(request, pk):
 
 def listar_por_categoria(request, nome_categoria):
     livros_filtrados = Livro.objects.select_related('autor').filter(categoria__iexact=nome_categoria)
+    nomes_bonitos = dict(Livro.CATEGORIAS)
+    titulo_categoria = nomes_bonitos.get(nome_categoria.capitalize(), nome_categoria)
+    
     return render(request, 'biblidoaluno/lista_categoria.html', {
-        'nome_categoria': nome_categoria,
+        'nome_categoria': titulo_categoria,
         'livros': livros_filtrados
     })
 

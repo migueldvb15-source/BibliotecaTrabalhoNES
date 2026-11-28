@@ -40,7 +40,7 @@
                     <div>
                         <div class="d-flex justify-content-between align-items-start mb-2">
                             <span class="badge rounded-pill" style="background-color: rgba(104, 4, 52, 0.12); color: #680434;">
-                                {{ livro.categoria }}
+                                {{ livro.get_categoria_display }}
                             </span>
                             {% if livro.disponivel %}
                                 <span class="badge rounded-pill" style="background-color: #C1E1C1; color: #14532d;">Disponível</span>

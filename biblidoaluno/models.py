@@ -11,6 +11,13 @@ class Autor(models.Model):
         return self.nome
 
 class Livro(models.Model):
+    # Área para registrar categorias de livros com português correto
+    CATEGORIAS = [
+        ('Ficcao', 'Ficção'),
+        ('Didatico', 'Didáticos'),
+        ('Historia', 'História'),
+        ('Geral', 'Geral'),
+    ]
     titulo = models.CharField(max_length=200, verbose_name="Título")
     # Relacionamento 1: Livro pertence a um Autor (ForeignKey)
     autor = models.ForeignKey(Autor, on_delete=models.CASCADE, related_name="livros", verbose_name="Autor")

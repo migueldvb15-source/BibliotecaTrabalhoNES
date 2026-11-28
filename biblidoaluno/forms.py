@@ -17,7 +17,7 @@ class LivroForm(forms.ModelForm):
         widgets = {
             'titulo': forms.TextInput(attrs={'class': 'form-control'}),
             'autor': forms.Select(attrs={'class': 'form-select'}),
-            'categoria': forms.TextInput(attrs={'class': 'form-control'}),
+            'categoria': forms.Select(attrs={'class': 'form-select'}),
             'ano_publicacao': forms.NumberInput(attrs={'class': 'form-control'}),
         }
 
