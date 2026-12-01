@@ -58,9 +58,9 @@
             <div class="collapse navbar-collapse" id="menuNav">
                 <ul class="navbar-nav me-auto ms-lg-3">
                     <li class="nav-item"><a class="nav-link" href="{% url 'biblidoaluno:home' %}">Início</a></li>
-                    <li class="nav-item"><a class="nav-link" href="{% url 'biblidoaluno:listar_por_categoria' 'Ficcao' %}">Ficção</a></li>
-                    <li class="nav-item"><a class="nav-link" href="{% url 'biblidoaluno:listar_por_categoria' 'Didatico' %}">Didáticos</a></li>
-                    <li class="nav-item"><a class="nav-link" href="{% url 'biblidoaluno:listar_por_categoria' 'Historia' %}">História</a></li>
+                    <li class="nav-item"><a class="nav-link" href="{% url 'biblidoaluno:autores_por_categoria' 'Ficcao' %}">Ficção</a></li>
+                    <li class="nav-item"><a class="nav-link" href="{% url 'biblidoaluno:autores_por_categoria' 'Didatico' %}">Didáticos</a></li>
+                    <li class="nav-item"><a class="nav-link" href="{% url 'biblidoaluno:autores_por_categoria' 'Historia' %}">História</a></li>
                 </ul>
                 <div class="d-flex align-items-center gap-2">
                     {% if user.is_authenticated %}
