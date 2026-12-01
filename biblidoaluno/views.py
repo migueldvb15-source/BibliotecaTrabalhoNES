@@ -136,7 +136,7 @@ def detalhe_livro(request, slug):
     livro = get_object_or_404(Livro.objects.select_related('autor'), slug=slug)
     return render(request, 'biblidoaluno/detalhe.html', {'livro': livro})
 
-def listar_por_categoria(request, nome_categoria):
+def autores_por_categoria(request, nome_categoria):
     livros_filtrados = Livro.objects.select_related('autor').filter(categoria__iexact=nome_categoria)
     nomes_bonitos = dict(Livro.CATEGORIAS)
     titulo_categoria = nomes_bonitos.get(nome_categoria.capitalize(), nome_categoria)
