@@ -1,0 +1,53 @@
+{% extends 'biblidoaluno/base.html' %}
+
+{% block title %}{{ nome_categoria }} - Autores | BiblioFácil{% endblock %}
+
+{% block content %}
+<nav aria-label="breadcrumb" class="mb-3">
+    <ol class="breadcrumb">
+        <li class="breadcrumb-item"><a href="{% url 'biblidoaluno:home' %}" style="color: #680434;">Categorias</a></li>
+        <li class="breadcrumb-item active" aria-current="page">{{ nome_categoria }}</li>
+    </ol>
+</nav>
+
+<div class="hero-banner mb-4">
+    <span class="badge mb-2" style="background-color: var(--brand-gold); color: #1a0a10;">CATEGORIA</span>
+    <h1 class="fw-bold mb-1" style="font-family: 'Cinzel', serif; color: #fffcf5;">{{ nome_categoria }}</h1>
+    <p class="mb-0 opacity-75">Selecione um autor para visualizar suas sagas e livros disponíveis.</p>
+</div>
+
+<div class="row g-4">
+    {% for autor in autores %}
+        <div class="col-md-6 col-lg-4">
+            <div class="card card-acervo h-100 p-3 d-flex flex-column justify-content-between">
+                <div>
+                    <div class="d-flex justify-content-between align-items-start mb-2">
+                        <span class="badge rounded-pill" style="background-color: rgba(104, 4, 52, 0.12); color: #680434;">
+                            ✍️ AUTOR(A)
+                        </span>
+                        <span class="badge rounded-pill bg-light text-dark border">
+                            {{ autor.qtd_livros }} obra{{ autor.qtd_livros|pluralize }}
+                        </span>
+                    </div>
+                    <h5 class="fw-bold mt-2 mb-1" style="color: #1a0a10;">{{ autor.nome }}</h5>
+                    {% if autor.nacionalidade %}
+                        <p class="text-muted small mb-3">Nacionalidade: {{ autor.nacionalidade }}</p>
+                    {% endif %}
+                </div>
+
+                <div class="pt-2 border-top" style="border-color: #e8d5c4 !important;">
+                    <a href="{% url 'biblidoaluno:obras_por_autor' nome_categoria=codigo_categoria autor_slug=autor.slug %}" class="btn btn-sm btn-maroon w-100">
+                        Ver Livros e Sagas
+                    </a>
+                </div>
+            </div>
+        </div>
+    {% empty %}
+        <div class="col-12">
+            <div class="card-acervo p-4 text-center text-muted">
+                Nenhum autor com livros cadastrados na categoria <strong>{{ nome_categoria }}</strong> ainda.
+            </div>
+        </div>
+    {% endfor %}
+</div>
+{% endblock %}

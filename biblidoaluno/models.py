@@ -6,7 +6,19 @@ from datetime import timedelta
 
 class Autor(models.Model):
     nome = models.CharField(max_length=150, verbose_name="Nome do Autor")
+    slug = models.SlugField(max_length=170, unique=True, null=True, blank=True, verbose_name="Slug (URL)")
     nacionalidade = models.CharField(max_length=80, blank=True, verbose_name="Nacionalidade")
+
+    def save(self, *args, **kwargs):
+        if not self.slug:
+            base_slug = slugify(self.nome)
+            slug_candidato = base_slug
+            contador = 1
+            while Autor.objects.filter(slug=slug_candidato).exclude(pk=self.pk).exists():
+                slug_candidato = f"{base_slug}-{contador}"
+                contador += 1
+            self.slug = slug_candidato
+        super().save(*args, **kwargs)
     
     def __str__(self):
         return self.nome

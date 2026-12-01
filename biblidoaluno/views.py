@@ -3,7 +3,7 @@ from django.contrib.auth.decorators import login_required
 from django.contrib.auth.forms import UserCreationForm
 from django.contrib.auth import login
 from django.contrib import messages
-from django.db.models import Q
+from django.db.models import Q, Count
 from .models import Autor, Livro, Emprestimo, Saga
 from .forms import AutorForm, LivroForm, EmprestimoForm
 from django.contrib.admin.views.decorators import staff_member_required
@@ -25,33 +25,103 @@ def cadastro_usuario(request):
 
 # --- LISTAGEM, PESQUISA E CONSULTAS ORM (RF04 / RF09) ---
 def home_view(request):
-    busca = request.GET.get('busca', '')
+    busca = request.GET.get('busca', '').strip()
     
-    # Livros sem saga (avulsos)
-    livros_avulsos = Livro.objects.select_related('autor').filter(saga__isnull=True)
-    # Sagas cadastradas
-    sagas = Saga.objects.prefetch_related('volumes', 'volumes__autor').all()
-    
+    # Monta os cards das categorias com contagem de obras
+    categorias_info = []
+    icones_categorias = {
+        'Ficcao': ('📖', 'Romances, contos, aventuras e obras literárias.'),
+        'Didatico': ('📐', 'Livros de apoio escolar, gramática e ciências.'),
+        'Historia': ('🏛️', 'História geral, do Brasil, biografias e sociedade.'),
+        'Geral': ('📚', 'Enciclopédias, artes, filosofia e temas diversos.'),
+    }
+
+    for codigo, nome_exibicao in Livro.CATEGORIAS:
+        total_obras = Livro.objects.filter(categoria=codigo).count()
+        total_autores = Autor.objects.filter(livros__categoria=codigo).distinct().count()
+        icone, desc = icones_categorias.get(codigo, ('📚', ''))
+        categorias_info.append({
+            'codigo': codigo,
+            'nome': nome_exibicao,
+            'icone': icone,
+            'descricao': desc,
+            'total_obras': total_obras,
+            'total_autores': total_autores,
+        })
+
+    # Resultados da busca direta (só preenche se o usuário pesquisar algo)
+    resultados_livros = None
+    resultados_sagas = None
+    resultados_autores = None
+
     if busca:
-        livros_avulsos = livros_avulsos.filter(
-            Q(titulo__icontains=busca) | Q(autor__nome__icontains=busca) | Q(categoria__icontains=busca)
+        resultados_livros = Livro.objects.select_related('autor').filter(
+            Q(titulo__icontains=busca) | Q(autor__nome__icontains=busca)
         )
-        sagas = sagas.filter(
+        resultados_sagas = Saga.objects.filter(
             Q(nome__icontains=busca) | Q(volumes__titulo__icontains=busca) | Q(volumes__autor__nome__icontains=busca)
         ).distinct()
+        resultados_autores = Autor.objects.filter(
+            Q(nome__icontains=busca) | Q(nacionalidade__icontains=busca)
+        ).distinct()
 
-    # Uso explícito de exclude() exigido no edital
     emprestimos_ativos = Emprestimo.objects.select_related('livro').filter(devolvido=False)
     total_livros = Livro.objects.count()
     livros_disponiveis_count = Livro.objects.filter(disponivel=True).count()
-    
-    return render(request, "biblidoaluno/home.html", {
-        "livros": livros_avulsos,
-        "sagas": sagas,
-        "emprestimos_ativos": emprestimos_ativos,
-        "busca": busca,
-        "total_livros": total_livros,
-        "livros_disponiveis_count": livros_disponiveis_count,
+
+    return render(request, 'biblidoaluno/home.html', {
+        'categorias_info': categorias_info,
+        'busca': busca,
+        'resultados_livros': resultados_livros,
+        'resultados_sagas': resultados_sagas,
+        'resultados_autores': resultados_autores,
+        'emprestimos_ativos': emprestimos_ativos,
+        'total_livros': total_livros,
+        'livros_disponiveis_count': livros_disponiveis_count,
+    })
+
+def autores_por_categoria(request, nome_categoria):
+    categorias_dict = dict(Livro.CATEGORIAS)
+    nome_exibicao = categorias_dict.get(nome_categoria, nome_categoria)
+
+    # Filtra autores que têm pelo menos 1 livro nessa categoria e conta quantos livros cada um tem nela
+    autores = Autor.objects.filter(
+        livros__categoria=nome_categoria
+    ).annotate(
+        qtd_livros=Count('livros', filter=Q(livros__categoria=nome_categoria), distinct=True)
+    ).distinct().order_by('nome')
+
+    return render(request, 'biblidoaluno/autores_categoria.html', {
+        'codigo_categoria': nome_categoria,
+        'nome_categoria': nome_exibicao,
+        'autores': autores,
+    })
+
+
+def obras_por_autor(request, nome_categoria, autor_slug):
+    categorias_dict = dict(Livro.CATEGORIAS)
+    nome_exibicao = categorias_dict.get(nome_categoria, nome_categoria)
+    autor = get_object_or_404(Autor, slug=autor_slug)
+
+    # Livros avulsos do autor nessa categoria
+    livros_avulsos = Livro.objects.filter(
+        autor=autor,
+        categoria=nome_categoria,
+        saga__isnull=True
+    ).order_by('titulo')
+
+    # Sagas que possuem livros desse autor nessa categoria
+    sagas = Saga.objects.filter(
+        volumes__autor=autor,
+        volumes__categoria=nome_categoria
+    ).distinct().order_by('nome')
+
+    return render(request, 'biblidoaluno/obras_autor.html', {
+        'codigo_categoria': nome_categoria,
+        'nome_categoria': nome_exibicao,
+        'autor': autor,
+        'livros': livros_avulsos,
+        'sagas': sagas,
     })
 
 def detalhe_saga(request, slug):
