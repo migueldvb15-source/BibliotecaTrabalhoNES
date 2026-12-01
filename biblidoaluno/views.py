@@ -4,7 +4,7 @@ from django.contrib.auth.forms import UserCreationForm
 from django.contrib.auth import login
 from django.contrib import messages
 from django.db.models import Q
-from .models import Autor, Livro, Emprestimo
+from .models import Autor, Livro, Emprestimo, Saga
 from .forms import AutorForm, LivroForm, EmprestimoForm
 from django.contrib.admin.views.decorators import staff_member_required
 
@@ -27,23 +27,39 @@ def cadastro_usuario(request):
 def home_view(request):
     busca = request.GET.get('busca', '')
     
-    # select_related otimiza a consulta trazendo o Autor junto com o Livro
-    livros = Livro.objects.select_related('autor').all()
+    # Livros sem saga (avulsos)
+    livros_avulsos = Livro.objects.select_related('autor').filter(saga__isnull=True)
+    # Sagas cadastradas
+    sagas = Saga.objects.prefetch_related('volumes', 'volumes__autor').all()
     
     if busca:
-        livros = livros.filter(
+        livros_avulsos = livros_avulsos.filter(
             Q(titulo__icontains=busca) | Q(autor__nome__icontains=busca) | Q(categoria__icontains=busca)
         )
+        sagas = sagas.filter(
+            Q(nome__icontains=busca) | Q(volumes__titulo__icontains=busca) | Q(volumes__autor__nome__icontains=busca)
+        ).distinct()
 
     # Uso explícito de exclude() exigido no edital
-    livros_disponiveis_count = Livro.objects.exclude(disponivel=False).count()
     emprestimos_ativos = Emprestimo.objects.select_related('livro').filter(devolvido=False)
-
+    total_livros = Livro.objects.count()
+    livros_disponiveis_count = Livro.objects.filter(disponivel=True).count()
+    
     return render(request, "biblidoaluno/home.html", {
-        "livros": livros,
+        "livros": livros_avulsos,
+        "sagas": sagas,
         "emprestimos_ativos": emprestimos_ativos,
-        "livros_disponiveis_count": livros_disponiveis_count,
         "busca": busca,
+        "total_livros": total_livros,
+        "livros_disponiveis_count": livros_disponiveis_count,
+    })
+
+def detalhe_saga(request, slug):
+    saga = get_object_or_404(Saga.objects.prefetch_related('volumes', 'volumes__autor'), slug=slug)
+    volumes = saga.volumes.all().order_by('numero_volume', 'ano_publicacao')
+    return render(request, 'biblidoaluno/detalhe_saga.html', {
+        'saga': saga,
+        'volumes': volumes,
     })
 
 def detalhe_livro(request, slug):

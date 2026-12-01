@@ -9,7 +9,7 @@
                 <h1 class="fw-bold mb-2" style="font-family: 'Cinzel', serif; color: #fffcf5;">Biblioteca Escolar</h1>
                 <p class="mb-3 opacity-75">Consulte obras disponíveis, pesquise por autor ou categoria e acompanhe os empréstimos ativos.</p>
                 <div class="d-flex gap-3 small">
-                    <span>📚 <strong>{{ livros|length }}</strong> obras no catálogo</span>
+                    <span>📚 <strong>{{ total_livros }}</strong> obras no catálogo</span>
                     <span>✅ <strong>{{ livros_disponiveis_count }}</strong> disponíveis agora</span>
                 </div>
             </div>
@@ -34,6 +34,37 @@
     </div>
 
     <div class="row g-4 mb-5">
+        {% for saga in sagas %}
+            <div class="col-md-6 col-lg-4">
+                <div class="card card-acervo h-100 p-3 d-flex flex-column justify-content-between" style="border-left: 5px solid #d0bc84;">
+                    <div>
+                        <div class="d-flex justify-content-between align-items-start mb-2">
+                            <span class="badge rounded-pill" style="background-color: #680434; color: #d0bc84;">
+                                📚 SAGA / COLEÇÃO
+                            </span>
+                            <span class="badge rounded-pill bg-light text-dark border">
+                                {{ saga.volumes.count }} volume{{ saga.volumes.count|pluralize }}
+                            </span>
+                        </div>
+                        <h5 class="fw-bold mt-2 mb-1" style="color: #1a0a10;">{{ saga.nome|upper }}</h5>
+                        {% with primeiro=saga.volumes.first %}
+                            {% if primeiro %}
+                                <p class="text-muted small mb-1">Autor: <strong>{{ primeiro.autor.nome }}</strong></p>
+                                <p class="small mb-3" style="color: #680434;">
+                                    🎓 A partir do: <strong>{{ primeiro.get_ano_escolar_minimo_display }}</strong>
+                                </p>
+                            {% endif %}
+                        {% endwith %}
+                    </div>
+
+                    <div class="pt-2 border-top d-flex justify-content-between align-items-center" style="border-color: #e8d5c4 !important;">
+                        <a href="{% url 'biblidoaluno:detalhe_saga' slug=saga.slug %}" class="btn btn-sm btn-gold w-100">
+                            Ver Volumes da Saga
+                        </a>
+                    </div>
+                </div>
+            </div>
+        {% endfor %}
         {% for livro in livros %}
             <div class="col-md-6 col-lg-4">
                 <div class="card card-acervo h-100 p-3 d-flex flex-column justify-content-between">

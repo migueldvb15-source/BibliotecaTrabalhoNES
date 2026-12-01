@@ -11,6 +11,19 @@ class Autor(models.Model):
     def __str__(self):
         return self.nome
 
+class Saga(models.Model):
+    nome = models.CharField(max_length=150, unique=True, verbose_name="Nome da Saga")
+    slug = models.SlugField(max_length=170, unique=True, blank=True, verbose_name="Slug (URL)")
+    descricao = models.TextField(blank=True, verbose_name="Sinopse / Descrição da Saga")
+
+    def save(self, *args, **kwargs):
+        if not self.slug:
+            self.slug = slugify(self.nome)
+        super().save(*args, **kwargs)
+
+    def __str__(self):
+        return self.nome
+    
 class Livro(models.Model):
     # Área para registrar categorias de livros com português correto
     CATEGORIAS = [
@@ -39,6 +52,19 @@ class Livro(models.Model):
     slug = models.SlugField(max_length=220, unique=True, blank=True, verbose_name="Slug (URL)")
     # Relacionamento 1: Livro pertence a um Autor (ForeignKey)
     autor = models.ForeignKey(Autor, on_delete=models.CASCADE, related_name="livros", verbose_name="Autor")
+    saga = models.ForeignKey(
+        Saga,
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name="volumes",
+        verbose_name="Saga (Opcional)"
+    )
+    numero_volume = models.PositiveIntegerField(
+        null=True,
+        blank=True,
+        verbose_name="Número do Volume"
+    )
     categoria = models.CharField(max_length=50, choices=CATEGORIAS, default="Geral", verbose_name="Categoria")
     ano_escolar_minimo = models.CharField(
         max_length=3,
@@ -81,3 +107,4 @@ class Emprestimo(models.Model):
 
     def __str__(self):
         return f"{self.livro.titulo} -> {self.nome_aluno}"
+

@@ -24,4 +24,8 @@ urlpatterns = [
     # Empréstimos
     path('emprestimos/novo/', views.registrar_emprestimo, name='registrar_emprestimo'),
     path('emprestimos/<int:pk>/devolver/', views.devolver_livro, name='devolver_livro'),
+
+    # Sagas e Livros com Slug
+    path('sagas/<slug:slug>/', views.detalhe_saga, name='detalhe_saga'),
+    path('livros/<slug:slug>/', views.detalhe_livro, name='detalhe_livro'),
 ]
