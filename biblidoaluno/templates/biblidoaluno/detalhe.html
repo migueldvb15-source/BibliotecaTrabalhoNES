@@ -13,6 +13,7 @@
             <p><strong>Autor:</strong> {{ livro.autor.nome }}</p>
             <p><strong>Categoria:</strong> {{ livro.get_categoria_display }}</p>
             <p><strong>Ano de Publicação:</strong> {{ livro.ano_publicacao }}</p>
+            <p><strong>Indicação Escolar Mínima:</strong> A partir do {{ livro.get_ano_escolar_minimo_display }}</p>
             <p>
                 <strong>Situação:</strong> 
                 {% if livro.disponivel %}

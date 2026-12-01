@@ -7,8 +7,7 @@ app_name = 'biblidoaluno'
 urlpatterns = [
     # Página Inicial e Filtros
     path('', views.home_view, name='home'),
-    path('livros/<int:pk>/', views.detalhe_livro, name='detalhe_livro'),
-    path('livros/categoria/<str:nome_categoria>/', views.listar_por_categoria, name='listar_por_categoria'),
+    path('livros/categoria/<slug:nome_categoria>/', views.listar_por_categoria, name='listar_por_categoria'),
 
     # Autenticação (RF01)
     path('cadastro/', views.cadastro_usuario, name='cadastro'),
@@ -18,8 +17,9 @@ urlpatterns = [
     # CRUD Livros e Autores (RF02)
     path('autores/novo/', views.cadastrar_autor, name='cadastrar_autor'),
     path('livros/novo/', views.cadastrar_livro, name='cadastrar_livro'),
-    path('livros/<int:pk>/editar/', views.editar_livro, name='editar_livro'),
-    path('livros/<int:pk>/excluir/', views.excluir_livro, name='excluir_livro'),
+    path('livros/<slug:slug>/', views.detalhe_livro, name='detalhe_livro'),
+    path('livros/<slug:slug>/editar/', views.editar_livro, name='editar_livro'),
+    path('livros/<slug:slug>/excluir/', views.excluir_livro, name='excluir_livro'),
 
     # Empréstimos
     path('emprestimos/novo/', views.registrar_emprestimo, name='registrar_emprestimo'),

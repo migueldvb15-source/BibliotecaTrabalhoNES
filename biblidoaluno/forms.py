@@ -18,6 +18,7 @@ class LivroForm(forms.ModelForm):
             'titulo': forms.TextInput(attrs={'class': 'form-control'}),
             'autor': forms.Select(attrs={'class': 'form-select'}),
             'categoria': forms.Select(attrs={'class': 'form-select'}),
+            'ano_escolar_minimo': forms.Select(attrs={'class': 'form-select'}),
             'ano_publicacao': forms.NumberInput(attrs={'class': 'form-control'}),
         }
 

@@ -46,8 +46,8 @@ def home_view(request):
         "busca": busca,
     })
 
-def detalhe_livro(request, pk):
-    livro = get_object_or_404(Livro.objects.select_related('autor'), pk=pk)
+def detalhe_livro(request, slug):
+    livro = get_object_or_404(Livro.objects.select_related('autor'), slug=slug)
     return render(request, 'biblidoaluno/detalhe.html', {'livro': livro})
 
 def listar_por_categoria(request, nome_categoria):
@@ -88,8 +88,8 @@ def cadastrar_livro(request):
     return render(request, 'biblidoaluno/form_generico.html', {'form': form, 'titulo_pagina': 'Cadastrar Novo Livro'})
 
 @staff_member_required
-def editar_livro(request, pk):
-    livro = get_object_or_404(Livro, pk=pk)
+def editar_livro(request, slug):
+    livro = get_object_or_404(Livro, slug=slug)
     if request.method == 'POST':
         form = LivroForm(request.POST, instance=livro)
         if form.is_valid():
@@ -101,8 +101,8 @@ def editar_livro(request, pk):
     return render(request, 'biblidoaluno/form_generico.html', {'form': form, 'titulo_pagina': f'Editar: {livro.titulo}'})
 
 @staff_member_required
-def excluir_livro(request, pk):
-    livro = get_object_or_404(Livro, pk=pk)
+def excluir_livro(request, slug):
+    livro = get_object_or_404(Livro, slug=slug)
     if request.method == 'POST':
         titulo = livro.titulo
         livro.delete()

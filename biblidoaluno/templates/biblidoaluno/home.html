@@ -50,15 +50,18 @@
                         </div>
                         <h5 class="fw-bold mt-2 mb-1" style="color: #1a0a10;">{{ livro.titulo|upper }}</h5>
                         <p class="text-muted small mb-3">Autor: <strong>{{ livro.autor.nome }}</strong> • {{ livro.ano_publicacao }}</p>
+                        <p class="small mb-3" style="color: #680434;">
+                            🎓 A partir do: <strong>{{ livro.get_ano_escolar_minimo_display }}</strong>
+                        </p>
                     </div>
 
                     <div class="pt-2 border-top d-flex justify-content-between align-items-center" style="border-color: #e8d5c4 !important;">
-                        <a href="{% url 'biblidoaluno:detalhe_livro' pk=livro.id %}" class="btn btn-sm btn-maroon">Ver Detalhes</a>
+                        <a href="{% url 'biblidoaluno:detalhe_livro' slug=livro.slug %}" class="btn btn-sm btn-maroon">Ver Detalhes</a>
                         
                         {% if user.is_staff %}
                             <div class="btn-group">
-                                <a href="{% url 'biblidoaluno:editar_livro' pk=livro.id %}" class="btn btn-sm btn-outline-secondary">Editar</a>
-                                <a href="{% url 'biblidoaluno:excluir_livro' pk=livro.id %}" class="btn btn-sm btn-outline-danger">Excluir</a>
+                                <a href="{% url 'biblidoaluno:editar_livro' slug=livro.slug %}" class="btn btn-sm btn-outline-secondary">Editar</a>
+                                <a href="{% url 'biblidoaluno:excluir_livro' slug=livro.slug %}" class="btn btn-sm btn-outline-danger">Excluir</a>
                             </div>
                         {% endif %}
                     </div>
