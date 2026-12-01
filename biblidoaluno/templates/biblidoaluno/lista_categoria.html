@@ -12,7 +12,7 @@
             {% for livro in livros %}
                 <li>
                     <strong>{{ livro.titulo|upper }}</strong> - Autor: {{ livro.autor.nome }} — 
-                    <a href="{% url 'biblidoaluno:detalhe_livro' slug:livro.slug %}">Ver Detalhes</a>
+                    <a href="{% url 'biblidoaluno:detalhe_livro' pk:livro.pk %}">Ver Detalhes</a>
                 </li>
             {% endfor %}
         </ul>
