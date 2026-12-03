@@ -84,7 +84,6 @@ def autores_por_categoria(request, nome_categoria):
     categorias_dict = dict(Livro.CATEGORIAS)
     nome_exibicao = categorias_dict.get(nome_categoria, nome_categoria)
 
-    # Filtra autores que têm pelo menos 1 livro nessa categoria e conta quantos livros cada um tem nela
     autores = Autor.objects.filter(
         livros__categoria=nome_categoria
     ).annotate(

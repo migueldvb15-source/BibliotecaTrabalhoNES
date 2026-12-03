@@ -8,10 +8,10 @@ urlpatterns = [
     # 1. Página Inicial (Categorias + Busca Direta)
     path('', views.home_view, name='home'),
 
-    # 2. Navegação Hierárquica: Categoria -> Autor -> Saga/Livro
+    # Navegação Hierárquica: Categoria -> Autor -> Saga/Livro
     path('categoria/<slug:nome_categoria>/', views.autores_por_categoria, name='autores_por_categoria'),
     path('categoria/<slug:nome_categoria>/autor/<slug:autor_slug>/', views.obras_por_autor, name='obras_por_autor'),
-
+    
     # 3. Sagas e Livros (Detalhes e CRUD)
     path('sagas/<slug:slug>/', views.detalhe_saga, name='detalhe_saga'),
     path('livros/novo/', views.cadastrar_livro, name='cadastrar_livro'),
