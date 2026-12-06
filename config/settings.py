@@ -2,7 +2,7 @@ from pathlib import Path
 import dj_database_url
 import os
 SECRET_KEY = os.environ.get('SECRET_KEY', 'chave-desenvolvimento-biblioteca')
-DEBUG = os.environ.get('DEBUG', 'TRUE') == 'True'
+DEBUG = os.environ.get('DEBUG', 'False') == 'True'
 
 # Build paths inside the project like this: BASE_DIR / 'subdir'.
 BASE_DIR = Path(__file__).resolve().parent.parent

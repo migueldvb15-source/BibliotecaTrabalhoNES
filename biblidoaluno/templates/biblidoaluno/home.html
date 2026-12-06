@@ -73,9 +73,11 @@
                                 <div class="d-flex justify-content-between mb-2">
                                     <span class="badge rounded-pill" style="background-color: rgba(104, 4, 52, 0.12); color: #680434;">{{ livro.get_categoria_display }}</span>
                                     {% if livro.disponivel %}
-                                        <span class="badge rounded-pill" style="background-color: #C1E1C1; color: #14532d;">Disponível</span>
+                                        <span class="badge rounded-pill" style="background-color: #C1E1C1; color: #14532d;">
+                                            {{ livro.quantidade_disponivel }}/{{ livro.quantidade_total }} disp.
+                                        </span>
                                     {% else %}
-                                        <span class="badge rounded-pill" style="background-color: #FAA0A0; color: #7f1d1d;">Emprestado</span>
+                                        <span class="badge rounded-pill" style="background-color: #FAA0A0; color: #7f1d1d;">Indisponível</span>
                                     {% endif %}
                                 </div>
                                 <h5 class="fw-bold mt-2 mb-1">{{ livro.titulo|upper }}</h5>
@@ -122,4 +124,62 @@
         </div>
     {% endfor %}
 </div>
+
+<!-- CONTROLE DE EMPRÉSTIMOS ATIVOS (APENAS PARA USUÁRIOS LOGADOS) -->
+{% if user.is_authenticated %}
+    <div class="d-flex justify-content-between align-items-center mb-3">
+        <h4 class="fw-bold mb-0" style="color: #5c2a3a;">Empréstimos Ativos</h4>
+        <a href="{% url 'biblidoaluno:registrar_emprestimo' %}" class="btn btn-sm btn-maroon">+ Novo Empréstimo</a>
+    </div>
+
+    {% if emprestimos_ativos %}
+        <div class="table-responsive card-acervo p-3 mb-4">
+            <table class="table table-hover align-middle mb-0">
+                <thead>
+                    <tr>
+                        <th>Livro</th>
+                        <th>Aluno</th>
+                        <th>Série / Turma</th>
+                        <th>Data Empréstimo</th>
+                        <th>Devolução Prevista</th>
+                        <th class="text-end">Ação</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for emp in emprestimos_ativos %}
+                        <tr>
+                            <td class="fw-bold">{{ emp.livro.titulo }}</td>
+                            <td>
+                                {% if emp.matricula %}
+                                    {{ emp.matricula.aluno.nome }}
+                                {% else %}
+                                    <span class="text-muted">Registro legado</span>
+                                {% endif %}
+                            </td>
+                            <td>
+                                {% if emp.matricula %}
+                                    {{ emp.matricula.turma }}
+                                {% else %}
+                                    -
+                                {% endif %}
+                            </td>
+                            <td>{{ emp.data_emprestimo|date:"d/m/Y" }}</td>
+                            <td>{{ emp.data_devolucao_prevista|date:"d/m/Y" }}</td>
+                            <td class="text-end">
+                                <form method="POST" action="{% url 'biblidoaluno:devolver_livro' pk=emp.pk %}" class="d-inline">
+                                    {% csrf_token %}
+                                    <button type="submit" class="btn btn-sm btn-outline-success">Confirmar Devolução</button>
+                                </form>
+                            </td>
+                        </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    {% else %}
+        <div class="card-acervo p-4 text-center text-muted mb-4">
+            Nenhum empréstimo ativo no momento.
+        </div>
+    {% endif %}
+{% endif %}
 {% endblock %}

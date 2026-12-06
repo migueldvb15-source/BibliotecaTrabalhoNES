@@ -11,4 +11,20 @@
         </form>
     </div>
 </div>
+<script>
+  document.addEventListener("DOMContentLoaded", function () {
+    const filtroSerie = document.getElementById("id_filtro_serie");
+    if (filtroSerie) {
+      filtroSerie.addEventListener("change", function () {
+        const url = new URL(window.location.href);
+        if (this.value) {
+          url.searchParams.set("serie", this.value);
+        } else {
+          url.searchParams.delete("serie");
+        }
+        window.location.href = url.toString();
+      });
+    }
+  });
+</script>
 {% endblock %}

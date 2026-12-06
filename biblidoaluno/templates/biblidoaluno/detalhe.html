@@ -11,17 +11,30 @@
         <article style="border: 1px solid #e0e0e0; padding: 20px; border-radius: 6px; background-color: #fafafa;">
             <h3>{{ livro.titulo }}</h3>
             <p><strong>Autor:</strong> {{ livro.autor.nome }}</p>
+            {% if livro.saga %}
+                <p><strong>Saga:</strong> {{ livro.saga.nome }}{% if livro.numero_volume %} (Volume {{ livro.numero_volume }}){% endif %}</p>
+            {% endif %}
             <p><strong>Categoria:</strong> {{ livro.get_categoria_display }}</p>
             <p><strong>Ano de Publicação:</strong> {{ livro.ano_publicacao }}</p>
             <p><strong>Indicação Escolar Mínima:</strong> A partir do {{ livro.get_ano_escolar_minimo_display }}</p>
             <p>
-                <strong>Situação:</strong> 
+                <strong>Estoque / Situação:</strong> 
                 {% if livro.disponivel %}
-                    <span style="color: green; font-weight: bold;">Disponível para retirada</span>
+                    <span style="color: green; font-weight: bold;">
+                        Disponível ({{ livro.quantidade_disponivel }} de {{ livro.quantidade_total }} exemplar{{ livro.quantidade_total|pluralize:"es" }})
+                    </span>
                 {% else %}
-                    <span style="color: red; font-weight: bold;">Exemplar Emprestado</span>
+                    <span style="color: red; font-weight: bold;">
+                        Indisponível (0 de {{ livro.quantidade_total }} disponíveis)
+                    </span>
                 {% endif %}
             </p>
+
+            {% if user.is_authenticated and livro.disponivel %}
+                <div class="mt-3">
+                    <a href="{% url 'biblidoaluno:registrar_emprestimo' %}" class="btn btn-maroon">Registrar Empréstimo</a>
+                </div>
+            {% endif %}
         </article>
     </section>
 {% endblock %}

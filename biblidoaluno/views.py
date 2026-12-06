@@ -3,10 +3,13 @@ from django.contrib.auth.decorators import login_required
 from django.contrib.auth.forms import UserCreationForm
 from django.contrib.auth import login
 from django.contrib import messages
+from django.contrib.admin.views.decorators import staff_member_required
+from django.db import transaction
 from django.db.models import Q, Count
+from django.utils import timezone
 from .models import Autor, Livro, Emprestimo, Saga
 from .forms import AutorForm, LivroForm, EmprestimoForm
-from django.contrib.admin.views.decorators import staff_member_required
+
 
 # --- AUTENTICAÇÃO (RF01) ---
 def cadastro_usuario(request):
@@ -23,11 +26,11 @@ def cadastro_usuario(request):
         form = UserCreationForm()
     return render(request, 'biblidoaluno/cadastro.html', {'form': form})
 
+
 # --- LISTAGEM, PESQUISA E CONSULTAS ORM (RF04 / RF09) ---
 def home_view(request):
     busca = request.GET.get('busca', '').strip()
-    
-    # Monta os cards das categorias com contagem de obras
+
     categorias_info = []
     icones_categorias = {
         'Ficcao': ('📖', 'Romances, contos, aventuras e obras literárias.'),
@@ -49,7 +52,6 @@ def home_view(request):
             'total_autores': total_autores,
         })
 
-    # Resultados da busca direta (só preenche se o usuário pesquisar algo)
     resultados_livros = None
     resultados_sagas = None
     resultados_autores = None
@@ -65,9 +67,12 @@ def home_view(request):
             Q(nome__icontains=busca) | Q(nacionalidade__icontains=busca)
         ).distinct()
 
-    emprestimos_ativos = Emprestimo.objects.select_related('livro').filter(devolvido=False)
+    emprestimos_ativos = Emprestimo.objects.select_related(
+        'livro', 'matricula', 'matricula__aluno', 'matricula__turma', 'matricula__turma__serie'
+    ).filter(devolvido=False)
+
     total_livros = Livro.objects.count()
-    livros_disponiveis_count = Livro.objects.filter(disponivel=True).count()
+    livros_disponiveis_count = Livro.objects.filter(quantidade_disponivel__gt=0).count()
 
     return render(request, 'biblidoaluno/home.html', {
         'categorias_info': categorias_info,
@@ -79,6 +84,7 @@ def home_view(request):
         'total_livros': total_livros,
         'livros_disponiveis_count': livros_disponiveis_count,
     })
+
 
 def autores_por_categoria(request, nome_categoria):
     categorias_dict = dict(Livro.CATEGORIAS)
@@ -102,14 +108,12 @@ def obras_por_autor(request, nome_categoria, autor_slug):
     nome_exibicao = categorias_dict.get(nome_categoria, nome_categoria)
     autor = get_object_or_404(Autor, slug=autor_slug)
 
-    # Livros avulsos do autor nessa categoria
     livros_avulsos = Livro.objects.filter(
         autor=autor,
         categoria=nome_categoria,
         saga__isnull=True
     ).order_by('titulo')
 
-    # Sagas que possuem livros desse autor nessa categoria
     sagas = Saga.objects.filter(
         volumes__autor=autor,
         volumes__categoria=nome_categoria
@@ -123,6 +127,7 @@ def obras_por_autor(request, nome_categoria, autor_slug):
         'sagas': sagas,
     })
 
+
 def detalhe_saga(request, slug):
     saga = get_object_or_404(Saga.objects.prefetch_related('volumes', 'volumes__autor'), slug=slug)
     volumes = saga.volumes.all().order_by('numero_volume', 'ano_publicacao')
@@ -131,9 +136,11 @@ def detalhe_saga(request, slug):
         'volumes': volumes,
     })
 
+
 def detalhe_livro(request, slug):
     livro = get_object_or_404(Livro.objects.select_related('autor'), slug=slug)
     return render(request, 'biblidoaluno/detalhe.html', {'livro': livro})
+
 
 # --- CRUD PROTEGIDO POR LOGIN (RF02 / RF08) ---
 @staff_member_required
@@ -147,6 +154,7 @@ def cadastrar_autor(request):
     else:
         form = AutorForm()
     return render(request, 'biblidoaluno/form_generico.html', {'form': form, 'titulo_pagina': 'Cadastrar Novo Autor'})
+
 
 @staff_member_required
 def cadastrar_livro(request):
@@ -162,6 +170,7 @@ def cadastrar_livro(request):
         form = LivroForm()
     return render(request, 'biblidoaluno/form_generico.html', {'form': form, 'titulo_pagina': 'Cadastrar Novo Livro'})
 
+
 @staff_member_required
 def editar_livro(request, slug):
     livro = get_object_or_404(Livro, slug=slug)
@@ -175,6 +184,7 @@ def editar_livro(request, slug):
         form = LivroForm(instance=livro)
     return render(request, 'biblidoaluno/form_generico.html', {'form': form, 'titulo_pagina': f'Editar: {livro.titulo}'})
 
+
 @staff_member_required
 def excluir_livro(request, slug):
     livro = get_object_or_404(Livro, slug=slug)
@@ -185,33 +195,51 @@ def excluir_livro(request, slug):
         return redirect('biblidoaluno:home')
     return render(request, 'biblidoaluno/confirmar_exclusao.html', {'livro': livro})
 
+
 @login_required
 def registrar_emprestimo(request):
+    serie_id = request.GET.get('serie') or request.POST.get('filtro_serie')
+
     if request.method == 'POST':
-        form = EmprestimoForm(request.POST)
+        form = EmprestimoForm(request.POST, serie_id=serie_id)
         if form.is_valid():
-            emprestimo = form.save(commit=False)
-            emprestimo.registrado_por = request.user
-            emprestimo.save()
-            
-            livro = emprestimo.livro
-            livro.disponivel = False
-            livro.save()
-            messages.success(request, f"Empréstimo de '{livro.titulo}' registrado para {emprestimo.nome_aluno}!")
+            with transaction.atomic():
+                livro = Livro.objects.select_for_update().get(pk=form.cleaned_data['livro'].pk)
+                if livro.quantidade_disponivel <= 0:
+                    messages.error(request, f"Não há exemplares disponíveis de '{livro.titulo}'.")
+                    return render(request, 'biblidoaluno/form_generico.html', {'form': form, 'titulo_pagina': 'Registrar Empréstimo'})
+
+                emprestimo = form.save(commit=False)
+                emprestimo.registrado_por = request.user
+                emprestimo.save()
+
+                livro.quantidade_disponivel -= 1
+                livro.save(update_fields=['quantidade_disponivel'])
+
+            nome_aluno = emprestimo.matricula.aluno.nome if emprestimo.matricula else "Aluno"
+            messages.success(request, f"Empréstimo de '{livro.titulo}' registrado para {nome_aluno}!")
             return redirect('biblidoaluno:home')
+        else:
+            messages.error(request, "Não foi possível registrar o empréstimo. Verifique os erros abaixo.")
     else:
-        form = EmprestimoForm()
+        form = EmprestimoForm(serie_id=serie_id)
+
     return render(request, 'biblidoaluno/form_generico.html', {'form': form, 'titulo_pagina': 'Registrar Empréstimo'})
+
 
 @login_required
 def devolver_livro(request, pk):
     emprestimo = get_object_or_404(Emprestimo, pk=pk)
     if request.method == 'POST' and not emprestimo.devolvido:
-        emprestimo.devolvido = True
-        emprestimo.save()
-        
-        livro = emprestimo.livro
-        livro.disponivel = True
-        livro.save()
-        messages.success(request, f"Devolução de '{livro.titulo}' confirmada!")
+        with transaction.atomic():
+            emprestimo.devolvido = True
+            emprestimo.data_devolucao_real = timezone.localdate()
+            emprestimo.save(update_fields=['devolvido', 'data_devolucao_real'])
+
+            livro = Livro.objects.select_for_update().get(pk=emprestimo.livro.pk)
+            if livro.quantidade_disponivel < livro.quantidade_total:
+                livro.quantidade_disponivel += 1
+                livro.save(update_fields=['quantidade_disponivel'])
+
+        messages.success(request, f"Devolução de '{livro.titulo}' confirmada e estoque atualizado!")
     return redirect('biblidoaluno:home')
